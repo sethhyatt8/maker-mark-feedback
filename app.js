@@ -4,10 +4,9 @@ const SUPABASE_KEY = "sb_publishable_9IhTFxWVdHZUpcwn44AccA_ZYCNX87-";
 
 const els = {
   now: document.getElementById("nowPreviewing"),
+  lidButtons: [...document.querySelectorAll(".lid-btn")],
   markGrid: document.getElementById("markGrid"),
   schemeGrid: document.getElementById("schemeGrid"),
-  caseLegend: document.getElementById("caseLegend"),
-  clipLegend: document.getElementById("clipLegend"),
   form: document.getElementById("feedbackForm"),
   favMark: document.getElementById("favoriteMark"),
   favScheme: document.getElementById("favoriteScheme"),
@@ -26,8 +25,7 @@ const state = {
   mark: null,
   scheme: null,
   rating: 0,
-  favMarkManual: false,
-  favSchemeManual: false,
+  lid: "inset",
 };
 
 const viewers = { case: null, clip: null };
@@ -78,66 +76,14 @@ function renderSchemePicker() {
     btn.type = "button";
     btn.className = "scheme-btn";
     btn.dataset.id = scheme.id;
+    btn.dataset.name = scheme.name;
+    btn.title = scheme.name;
+    btn.setAttribute("aria-label", scheme.name);
     btn.setAttribute("aria-pressed", String(state.scheme?.id === scheme.id));
-
-    const name = document.createElement("span");
-    name.className = "scheme-name";
-    name.textContent = scheme.name;
-    const vibe = document.createElement("span");
-    vibe.className = "scheme-vibe";
-    vibe.textContent = scheme.vibe;
-
-    const list = document.createElement("ul");
-    list.className = "filament-list";
-    for (const key of ["main", "secondary", "accent"]) {
-      const part = scheme[key];
-      const li = document.createElement("li");
-      const dot = document.createElement("span");
-      dot.className = "swatch-dot";
-      dot.style.background = part.hex;
-      const text = document.createElement("span");
-      const role = document.createElement("span");
-      role.className = "role";
-      role.textContent = `${part.role}: `;
-      const fname = document.createElement("span");
-      fname.className = "fname";
-      fname.textContent = part.filament;
-      text.append(role, fname);
-      li.append(dot, text);
-      list.appendChild(li);
-    }
-    btn.append(swatchBar(scheme), name, vibe, list);
+    btn.appendChild(swatchBar(scheme));
     btn.addEventListener("click", () => selectCombo(state.mark.id, scheme.id, true));
     els.schemeGrid.appendChild(btn);
   }
-}
-
-function legendItem(label, part) {
-  const li = document.createElement("li");
-  const dot = document.createElement("span");
-  dot.className = "swatch-dot";
-  dot.style.background = part.hex;
-  const text = document.createElement("span");
-  text.textContent = `${label} — ${part.color_name} `;
-  const hex = document.createElement("span");
-  hex.className = "hex";
-  hex.textContent = part.hex;
-  text.appendChild(hex);
-  li.append(dot, text);
-  return li;
-}
-
-function renderLegends() {
-  const s = state.scheme;
-  els.caseLegend.replaceChildren(
-    legendItem("Base", s.main),
-    legendItem("Lid", s.secondary),
-    legendItem("Latches & mark", s.accent),
-  );
-  els.clipLegend.replaceChildren(
-    legendItem("Clip body", s.main),
-    legendItem("Maker's mark", s.accent),
-  );
 }
 
 /* ---------- selection ---------- */
@@ -157,10 +103,9 @@ function selectCombo(markId, schemeId, updateUrl) {
   strong.textContent = state.mark.name;
   els.now.append(lead, strong, document.createTextNode(` · ${state.scheme.name}`));
 
-  if (!state.favMarkManual) els.favMark.value = state.mark.id;
-  if (!state.favSchemeManual) els.favScheme.value = state.scheme.id;
+  els.favMark.value = state.mark.id;
+  els.favScheme.value = state.scheme.id;
 
-  renderLegends();
   viewers.case?.setScheme(state.scheme);
   viewers.clip?.setScheme(state.scheme);
   viewers.case?.setMark(state.mark);
@@ -188,8 +133,6 @@ function buildFormSelects() {
     opt.textContent = scheme.name;
     els.favScheme.appendChild(opt);
   }
-  els.favMark.addEventListener("change", () => { state.favMarkManual = true; });
-  els.favScheme.addEventListener("change", () => { state.favSchemeManual = true; });
 }
 
 function paintStars() {
@@ -545,6 +488,22 @@ async function initViewers() {
   }
 }
 
+/*
+ * Lid inset: the lid's mark recess (28 x 28 mm, floor z = 69.4, rim z = 70.0)
+ * gets a panel in the base colour (case_inset.stl, top z = 69.78). The mark
+ * sits on that panel, centred, in the accent colour.
+ * "Hex" swaps in the hex-grid lid (case_lid_hex.stl), which keeps the same
+ * smooth centre recess, so the inset panel and mark stay readable.
+ */
+const LID_FILES = { inset: "./assets/models/case_lid.stl", hex: "./assets/models/case_lid_hex.stl" };
+const INSET_TOP = 69.78;
+
+function setLidStyle(style) {
+  state.lid = style === "hex" ? "hex" : "inset";
+  for (const b of els.lidButtons) b.setAttribute("aria-pressed", String(b.dataset.lid === state.lid));
+  viewers.case?.setLid(state.lid);
+}
+
 async function initViewersInner() {
   /* --- Parametric Field Case --- */
   const caseViewer = createViewer({
@@ -560,14 +519,24 @@ async function initViewersInner() {
       lid: plaMaterial(state.scheme.secondary),
       latch: plaMaterial(state.scheme.accent),
       mark: plaMaterial(state.scheme.accent),
+      inset: plaMaterial(state.scheme.main),
     },
     markHolder: new THREE.Group(),
     markToken: 0,
+    lidMeshes: {},
+    lidWanted: "inset",
     setScheme(scheme) {
       applySchemeToMaterial(this.mats.base, scheme.main);
       applySchemeToMaterial(this.mats.lid, scheme.secondary);
       applySchemeToMaterial(this.mats.latch, scheme.accent);
       applySchemeToMaterial(this.mats.mark, scheme.accent);
+      applySchemeToMaterial(this.mats.inset, scheme.main);
+    },
+    setLid(style) {
+      this.lidWanted = style;
+      for (const [key, mesh] of Object.entries(this.lidMeshes)) mesh.visible = key === style;
+      // If the hex lid hasn't loaded yet, keep the plain lid visible.
+      if (style === "hex" && !this.lidMeshes.hex && this.lidMeshes.inset) this.lidMeshes.inset.visible = true;
     },
     async setMark(mark) {
       const token = (this.markToken += 1);
@@ -579,7 +548,7 @@ async function initViewersInner() {
       } catch (err) { console.error(err); }
     },
   };
-  viewers.case.markHolder.position.set(0, 0, 69.4);
+  viewers.case.markHolder.position.set(0, 0, INSET_TOP);
   viewers.case.zUp.add(viewers.case.markHolder);
 
   /* --- Desk-Edge Cable Clip --- */
@@ -621,11 +590,21 @@ async function initViewersInner() {
   viewers.clip.zUp.add(viewers.clip.markHolder);
 
   try {
-    await Promise.all([
+    const [, lidMesh] = await Promise.all([
       addStl(viewers.case, "./assets/models/case_base.stl", viewers.case.mats.base),
-      addStl(viewers.case, "./assets/models/case_lid.stl", viewers.case.mats.lid),
+      addStl(viewers.case, LID_FILES.inset, viewers.case.mats.lid),
+      addStl(viewers.case, "./assets/models/case_inset.stl", viewers.case.mats.inset),
       addStl(viewers.case, "./assets/models/case_latches.stl", viewers.case.mats.latch),
     ]);
+    viewers.case.lidMeshes.inset = lidMesh;
+    viewers.case.setLid(state.lid);
+    // Hex lid loads in the background; the toggle switches to it once ready.
+    addStl(viewers.case, LID_FILES.hex, viewers.case.mats.lid)
+      .then((mesh) => {
+        viewers.case.lidMeshes.hex = mesh;
+        viewers.case.setLid(viewers.case.lidWanted);
+      })
+      .catch((err) => console.error("Hex lid failed to load", err));
     viewers.case.setReady();
   } catch (err) {
     console.error(err);
@@ -675,6 +654,10 @@ async function boot() {
   const initialMark = markById(params.get("mark"))?.id || state.marks[0].id;
   const initialScheme = schemeById(params.get("scheme"))?.id || state.schemes[0].id;
   selectCombo(initialMark, initialScheme, false);
+
+  for (const b of els.lidButtons) {
+    b.addEventListener("click", () => setLidStyle(b.dataset.lid));
+  }
 
   els.form.addEventListener("submit", onSubmit);
   els.copy.addEventListener("click", onCopy);

@@ -117,6 +117,167 @@
         "color_name": "Maroon Red",
         "hex": "#9D2235"
       }
+    },
+    {
+      "id": "midnight-ocean",
+      "name": "Midnight Ocean",
+      "vibe": "Deep blue case with a light lid and a bright cyan pop",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Blue",
+        "color_name": "Blue",
+        "hex": "#0A2989"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Light Gray",
+        "color_name": "Light Gray",
+        "hex": "#D1D3D5"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Cyan",
+        "color_name": "Cyan",
+        "hex": "#0086D6"
+      }
+    },
+    {
+      "id": "ember-forge",
+      "name": "Ember Forge",
+      "vibe": "Charcoal and black with warm red hardware",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Dark Gray",
+        "color_name": "Dark Gray",
+        "hex": "#545454"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Black",
+        "color_name": "Black",
+        "hex": "#000000"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Red",
+        "color_name": "Red",
+        "hex": "#C12E1F"
+      }
+    },
+    {
+      "id": "desert-clay",
+      "name": "Desert Clay",
+      "vibe": "Warm clay brown with a cream lid and gold details",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Brown",
+        "color_name": "Brown",
+        "hex": "#9D432C"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Beige",
+        "color_name": "Beige",
+        "hex": "#F7E6DE"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Gold",
+        "color_name": "Gold",
+        "hex": "#E4BD68"
+      }
+    },
+    {
+      "id": "plum-dusk",
+      "name": "Plum Dusk",
+      "vibe": "Moody plum with a soft gray lid and gold accents",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Indigo Purple",
+        "color_name": "Indigo Purple",
+        "hex": "#482960"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Light Gray",
+        "color_name": "Light Gray",
+        "hex": "#D1D3D5"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Gold",
+        "color_name": "Gold",
+        "hex": "#E4BD68"
+      }
+    },
+    {
+      "id": "sunrise-studio",
+      "name": "Sunrise Studio",
+      "vibe": "Clean white case, dark gray lid and a sunny yellow mark",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Jade White",
+        "color_name": "Jade White",
+        "hex": "#FFFFFF"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Dark Gray",
+        "color_name": "Dark Gray",
+        "hex": "#545454"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Sunflower Yellow",
+        "color_name": "Sunflower Yellow",
+        "hex": "#FEC600"
+      }
+    },
+    {
+      "id": "pine-copper",
+      "name": "Pine & Copper",
+      "vibe": "Forest green with a warm beige lid and copper-brown accents",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Mistletoe Green",
+        "color_name": "Mistletoe Green",
+        "hex": "#3F8E43"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Beige",
+        "color_name": "Beige",
+        "hex": "#F7E6DE"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Brown",
+        "color_name": "Brown",
+        "hex": "#9D432C"
+      }
+    },
+    {
+      "id": "royal-silver",
+      "name": "Royal Silver",
+      "vibe": "Soft silver case with a deep purple lid and gold hardware",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Silver",
+        "color_name": "Silver",
+        "hex": "#A6A9AA"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Purple",
+        "color_name": "Purple",
+        "hex": "#5E43B7"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Gold",
+        "color_name": "Gold",
+        "hex": "#E4BD68"
+      }
     }
   ]
 }
