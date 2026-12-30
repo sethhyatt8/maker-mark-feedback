@@ -1,0 +1,686 @@
+/* Maker's Mark Feedback — static site, no build step. */
+const SUPABASE_URL = "https://sdntihnasnnvvhyvkbni.supabase.co/rest/v1/maker_feedback";
+const SUPABASE_KEY = "sb_publishable_9IhTFxWVdHZUpcwn44AccA_ZYCNX87-";
+
+const els = {
+  now: document.getElementById("nowPreviewing"),
+  markGrid: document.getElementById("markGrid"),
+  schemeGrid: document.getElementById("schemeGrid"),
+  caseLegend: document.getElementById("caseLegend"),
+  clipLegend: document.getElementById("clipLegend"),
+  form: document.getElementById("feedbackForm"),
+  favMark: document.getElementById("favoriteMark"),
+  favScheme: document.getElementById("favoriteScheme"),
+  stars: document.getElementById("stars"),
+  ratingError: document.getElementById("ratingError"),
+  firstName: document.getElementById("firstName"),
+  comment: document.getElementById("comment"),
+  submit: document.getElementById("submitBtn"),
+  copy: document.getElementById("copyBtn"),
+  status: document.getElementById("formStatus"),
+};
+
+const state = {
+  marks: [],
+  schemes: [],
+  mark: null,
+  scheme: null,
+  rating: 0,
+  favMarkManual: false,
+  favSchemeManual: false,
+};
+
+const viewers = { case: null, clip: null };
+
+function isGold(part) {
+  return part && (part.color_name === "Gold" || String(part.hex).toLowerCase() === "#e4bd68");
+}
+function markById(id) { return state.marks.find((m) => m.id === id) || null; }
+function schemeById(id) { return state.schemes.find((s) => s.id === id) || null; }
+
+/* ---------- pickers ---------- */
+function renderMarkPicker() {
+  els.markGrid.innerHTML = "";
+  for (const mark of state.marks) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mark-btn";
+    btn.dataset.id = mark.id;
+    btn.setAttribute("aria-pressed", String(state.mark?.id === mark.id));
+    const img = document.createElement("img");
+    img.src = mark.file;
+    img.alt = "";
+    const label = document.createElement("span");
+    label.className = "mark-name";
+    label.textContent = mark.name;
+    btn.append(img, label);
+    btn.addEventListener("click", () => selectCombo(mark.id, state.scheme.id, true));
+    els.markGrid.appendChild(btn);
+  }
+}
+
+function swatchBar(scheme) {
+  const bar = document.createElement("div");
+  bar.className = "swatch-bar";
+  bar.setAttribute("aria-hidden", "true");
+  for (const key of ["main", "secondary", "accent"]) {
+    const s = document.createElement("span");
+    s.style.background = scheme[key].hex;
+    bar.appendChild(s);
+  }
+  return bar;
+}
+
+function renderSchemePicker() {
+  els.schemeGrid.innerHTML = "";
+  for (const scheme of state.schemes) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "scheme-btn";
+    btn.dataset.id = scheme.id;
+    btn.setAttribute("aria-pressed", String(state.scheme?.id === scheme.id));
+
+    const name = document.createElement("span");
+    name.className = "scheme-name";
+    name.textContent = scheme.name;
+    const vibe = document.createElement("span");
+    vibe.className = "scheme-vibe";
+    vibe.textContent = scheme.vibe;
+
+    const list = document.createElement("ul");
+    list.className = "filament-list";
+    for (const key of ["main", "secondary", "accent"]) {
+      const part = scheme[key];
+      const li = document.createElement("li");
+      const dot = document.createElement("span");
+      dot.className = "swatch-dot";
+      dot.style.background = part.hex;
+      const text = document.createElement("span");
+      const role = document.createElement("span");
+      role.className = "role";
+      role.textContent = `${part.role}: `;
+      const fname = document.createElement("span");
+      fname.className = "fname";
+      fname.textContent = part.filament;
+      text.append(role, fname);
+      li.append(dot, text);
+      list.appendChild(li);
+    }
+    btn.append(swatchBar(scheme), name, vibe, list);
+    btn.addEventListener("click", () => selectCombo(state.mark.id, scheme.id, true));
+    els.schemeGrid.appendChild(btn);
+  }
+}
+
+function legendItem(label, part) {
+  const li = document.createElement("li");
+  const dot = document.createElement("span");
+  dot.className = "swatch-dot";
+  dot.style.background = part.hex;
+  const text = document.createElement("span");
+  text.textContent = `${label} — ${part.color_name} `;
+  const hex = document.createElement("span");
+  hex.className = "hex";
+  hex.textContent = part.hex;
+  text.appendChild(hex);
+  li.append(dot, text);
+  return li;
+}
+
+function renderLegends() {
+  const s = state.scheme;
+  els.caseLegend.replaceChildren(
+    legendItem("Base", s.main),
+    legendItem("Lid", s.secondary),
+    legendItem("Latches & mark", s.accent),
+  );
+  els.clipLegend.replaceChildren(
+    legendItem("Clip body", s.main),
+    legendItem("Maker's mark", s.accent),
+  );
+}
+
+/* ---------- selection ---------- */
+function selectCombo(markId, schemeId, updateUrl) {
+  state.mark = markById(markId) || state.marks[0];
+  state.scheme = schemeById(schemeId) || state.schemes[0];
+
+  for (const b of els.markGrid.querySelectorAll(".mark-btn")) {
+    b.setAttribute("aria-pressed", String(b.dataset.id === state.mark.id));
+  }
+  for (const b of els.schemeGrid.querySelectorAll(".scheme-btn")) {
+    b.setAttribute("aria-pressed", String(b.dataset.id === state.scheme.id));
+  }
+  els.now.innerHTML = "";
+  const lead = document.createTextNode("Now previewing: ");
+  const strong = document.createElement("strong");
+  strong.textContent = state.mark.name;
+  els.now.append(lead, strong, document.createTextNode(` · ${state.scheme.name}`));
+
+  if (!state.favMarkManual) els.favMark.value = state.mark.id;
+  if (!state.favSchemeManual) els.favScheme.value = state.scheme.id;
+
+  renderLegends();
+  viewers.case?.setScheme(state.scheme);
+  viewers.clip?.setScheme(state.scheme);
+  viewers.case?.setMark(state.mark);
+  viewers.clip?.setMark(state.mark);
+
+  if (updateUrl) {
+    const params = new URLSearchParams(location.search);
+    params.set("mark", state.mark.id);
+    params.set("scheme", state.scheme.id);
+    history.replaceState(null, "", `${location.pathname}?${params.toString()}`);
+  }
+}
+
+/* ---------- form ---------- */
+function buildFormSelects() {
+  for (const mark of state.marks) {
+    const opt = document.createElement("option");
+    opt.value = mark.id;
+    opt.textContent = mark.name;
+    els.favMark.appendChild(opt);
+  }
+  for (const scheme of state.schemes) {
+    const opt = document.createElement("option");
+    opt.value = scheme.id;
+    opt.textContent = scheme.name;
+    els.favScheme.appendChild(opt);
+  }
+  els.favMark.addEventListener("change", () => { state.favMarkManual = true; });
+  els.favScheme.addEventListener("change", () => { state.favSchemeManual = true; });
+}
+
+function paintStars() {
+  for (const b of els.stars.querySelectorAll(".star-btn")) {
+    const n = Number(b.dataset.value);
+    b.setAttribute("aria-checked", String(n === state.rating));
+    b.classList.toggle("lit", n <= state.rating);
+  }
+}
+function buildStars() {
+  for (let n = 1; n <= 5; n += 1) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "star-btn";
+    b.dataset.value = String(n);
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", "false");
+    b.setAttribute("aria-label", `${n} star${n > 1 ? "s" : ""}`);
+    b.textContent = "★";
+    b.addEventListener("click", () => {
+      state.rating = n;
+      els.ratingError.hidden = true;
+      paintStars();
+    });
+    b.addEventListener("mouseenter", () => {
+      for (const x of els.stars.querySelectorAll(".star-btn")) {
+        x.classList.toggle("lit", Number(x.dataset.value) <= n);
+      }
+    });
+    b.addEventListener("mouseleave", paintStars);
+    els.stars.appendChild(b);
+  }
+}
+
+function setStatus(text, kind) {
+  els.status.textContent = text;
+  els.status.className = `form-status${kind ? ` ${kind}` : ""}`;
+}
+
+function feedbackPayload() {
+  return {
+    favorite_mark: els.favMark.value,
+    favorite_scheme: els.favScheme.value,
+    rating: Number(state.rating),
+    comment: els.comment.value.trim() || null,
+    first_name: els.firstName.value.trim() || null,
+  };
+}
+
+async function onSubmit(event) {
+  event.preventDefault();
+  if (!state.rating) {
+    els.ratingError.hidden = false;
+    setStatus("Please choose a star rating before sending.", "err");
+    els.stars.querySelector(".star-btn")?.focus();
+    return;
+  }
+  els.ratingError.hidden = true;
+  els.submit.disabled = true;
+  setStatus("Sending your feedback…", "");
+  try {
+    const res = await fetch(SUPABASE_URL, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(feedbackPayload()),
+    });
+    if ([200, 201, 204].includes(res.status)) {
+      setStatus("Thanks — your feedback was sent.", "ok");
+    } else {
+      throw new Error(`Request failed (${res.status})`);
+    }
+  } catch (err) {
+    console.error(err);
+    setStatus("Couldn't send just now. Please try again, or use “Copy my feedback” below.", "err");
+  } finally {
+    els.submit.disabled = false;
+  }
+}
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+}
+
+async function onCopy() {
+  const mark = markById(els.favMark.value);
+  const scheme = schemeById(els.favScheme.value);
+  const lines = [
+    "My maker's mark feedback:",
+    `Favorite mark: ${mark ? mark.name : els.favMark.value}`,
+    `Favorite colour scheme: ${scheme ? scheme.name : els.favScheme.value}`,
+    `Rating: ${state.rating ? `${state.rating} / 5` : "not rated"}`,
+  ];
+  if (els.firstName.value.trim()) lines.push(`First name: ${els.firstName.value.trim()}`);
+  if (els.comment.value.trim()) lines.push(`Comment: ${els.comment.value.trim()}`);
+  try {
+    await copyText(lines.join("\n"));
+    setStatus("Copied — paste it wherever you'd like to send it.", "ok");
+  } catch {
+    setStatus("Copy didn't work in this browser — please select and copy your answers manually.", "err");
+  }
+}
+
+/* ---------- 3D viewers ---------- */
+/*
+ * Cable clip placement (from inspecting cable_clip.stl):
+ * the clip is a C-profile extruded along Y (0..18 mm). Its cleanest flat
+ * outer face is the uninterrupted back face at x = 0: an 18 (Y) x 26.7 (Z)
+ * mm rectangle with normal (-1, 0, 0), centre (0, 9, 13.35). The mark is
+ * centred there, extruding towards -X and standing ~0.55 mm proud.
+ * Field case placement: lid recess floor at (0, 0, 69.4), 28 x 28 mm;
+ * the mark is centred there at 22 mm wide, 0.8 mm thick (to z = 70.2,
+ * just proud of the 70.0 mm lid top).
+ */
+let THREE = null;
+let OrbitControls = null;
+let STLLoader = null;
+let SVGLoader = null;
+const shapeCache = new Map();
+
+function plaMaterial(part) {
+  return new THREE.MeshStandardMaterial({
+    color: part.hex,
+    roughness: 0.48,
+    metalness: isGold(part) ? 0.22 : 0.05,
+  });
+}
+function applySchemeToMaterial(mat, part) {
+  mat.color.set(part.hex);
+  mat.metalness = isGold(part) ? 0.22 : 0.05;
+  mat.roughness = 0.48;
+  mat.needsUpdate = true;
+}
+
+/* SVG Y points down; flip Y back and restore triangle winding. */
+function flipGeometryY(geo) {
+  geo.scale(1, -1, 1);
+  if (geo.index) {
+    const idx = geo.index.array;
+    for (let i = 0; i < idx.length; i += 3) {
+      const t = idx[i + 1];
+      idx[i + 1] = idx[i + 2];
+      idx[i + 2] = t;
+    }
+    geo.index.needsUpdate = true;
+  } else if (geo.attributes.position) {
+    for (const name of Object.keys(geo.attributes)) {
+      const attr = geo.attributes[name];
+      const size = attr.itemSize;
+      for (let i = 0; i < attr.count; i += 3) {
+        for (let c = 0; c < size; c += 1) {
+          const a = (i + 1) * size + c;
+          const b = (i + 2) * size + c;
+          const tmp = attr.array[a];
+          attr.array[a] = attr.array[b];
+          attr.array[b] = tmp;
+        }
+      }
+      attr.needsUpdate = true;
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+async function loadMarkShapes(mark) {
+  if (!shapeCache.has(mark.id)) {
+    shapeCache.set(mark.id, (async () => {
+      const text = await (await fetch(mark.file)).text();
+      const data = new SVGLoader().parse(text);
+      const shapes = data.paths.flatMap((p) => SVGLoader.createShapes(p));
+      if (!shapes.length) throw new Error(`No shapes in ${mark.file}`);
+      return shapes;
+    })());
+  }
+  return shapeCache.get(mark.id);
+}
+
+async function buildMarkMesh(mark, { size, depth, material }) {
+  const shapes = await loadMarkShapes(mark);
+  const group = new THREE.Group();
+  const geometries = shapes.map((shape) => new THREE.ExtrudeGeometry(shape, {
+    depth,
+    steps: 1,
+    bevelEnabled: false,
+    curveSegments: 12,
+  }));
+  const box = new THREE.Box3();
+  for (const g of geometries) {
+    g.computeBoundingBox();
+    box.union(g.boundingBox);
+  }
+  const dims = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(dims);
+  box.getCenter(center);
+  const scale = size / Math.max(dims.x, dims.y);
+  for (const g of geometries) {
+    g.translate(-center.x, -center.y, 0);
+    g.scale(scale, scale, 1);
+    flipGeometryY(g);
+    const mesh = new THREE.Mesh(g, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
+}
+
+function clearGroup(group) {
+  for (const child of [...group.children]) {
+    child.traverse((node) => node.geometry?.dispose());
+    group.remove(child);
+  }
+}
+
+function createViewer({ boxId, statusId, resetId, cameraPos, target, minDistance, maxDistance, shadowExtent }) {
+  const box = document.getElementById(boxId);
+  const status = document.getElementById(statusId);
+  const resetBtn = document.getElementById(resetId);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  box.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 1, 3000);
+  camera.position.copy(cameraPos);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.copy(target);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.minDistance = minDistance;
+  controls.maxDistance = maxDistance;
+  controls.maxPolarAngle = Math.PI * 0.58;
+  controls.update();
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8b948c, 0.95));
+  const key = new THREE.DirectionalLight(0xffffff, 2.0);
+  key.position.set(cameraPos.x * 0.55, Math.abs(cameraPos.y) * 1.25 + 80, cameraPos.z * 0.55);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -shadowExtent;
+  key.shadow.camera.right = shadowExtent;
+  key.shadow.camera.top = shadowExtent;
+  key.shadow.camera.bottom = -shadowExtent;
+  key.shadow.camera.far = 1200;
+  key.shadow.bias = -0.0004;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xfff1de, 0.9);
+  rim.position.set(-cameraPos.x * 0.7, 70, -cameraPos.z * 0.7);
+  scene.add(rim);
+
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0xe2e7e1, roughness: 1, metalness: 0 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(shadowExtent * 10, shadowExtent * 10), groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(target.x, -0.05, target.z);
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  /* STL files are Z-up; rotate one group so Three.js Y becomes up. */
+  const zUp = new THREE.Group();
+  zUp.rotation.x = -Math.PI / 2;
+  scene.add(zUp);
+
+  const home = { pos: cameraPos.clone(), target: target.clone() };
+  resetBtn.addEventListener("click", () => {
+    camera.position.copy(home.pos);
+    controls.target.copy(home.target);
+    controls.update();
+  });
+
+  function resize() {
+    const w = box.clientWidth || 600;
+    const h = box.clientHeight || 380;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(box);
+  resize();
+
+  return {
+    box, status, resetBtn, scene, zUp, camera, controls, renderer,
+    setReady() {
+      status.hidden = true;
+      resetBtn.disabled = false;
+    },
+    setFailed(message) {
+      status.hidden = false;
+      status.textContent = message;
+    },
+    render() {
+      controls.update();
+      renderer.render(scene, camera);
+    },
+  };
+}
+
+async function addStl(viewer, url, material) {
+  const loader = new STLLoader();
+  const geometry = await loader.loadAsync(url);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  viewer.zUp.add(mesh);
+  return mesh;
+}
+
+async function initViewers() {
+  try {
+    THREE = await import("three");
+    ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
+    ({ STLLoader } = await import("three/addons/loaders/STLLoader.js"));
+    ({ SVGLoader } = await import("three/addons/loaders/SVGLoader.js"));
+  } catch (err) {
+    console.error(err);
+    const msg = "3D previews couldn't load — they need an internet connection for the Three.js library. You can still pick a mark and colours and send feedback below.";
+    document.getElementById("caseStatus").textContent = msg;
+    document.getElementById("clipStatus").textContent = msg;
+    return;
+  }
+  try {
+    await initViewersInner();
+  } catch (err) {
+    console.error(err);
+    const msg = "3D previews aren't available in this browser (WebGL couldn't start). You can still pick a mark and colours and send feedback below.";
+    for (const id of ["caseStatus", "clipStatus"]) {
+      const el = document.getElementById(id);
+      el.hidden = false;
+      el.textContent = msg;
+    }
+  }
+}
+
+async function initViewersInner() {
+  /* --- Parametric Field Case --- */
+  const caseViewer = createViewer({
+    boxId: "caseBox", statusId: "caseStatus", resetId: "resetCase",
+    cameraPos: new THREE.Vector3(168, 148, 198),
+    target: new THREE.Vector3(0, 30, 2),
+    minDistance: 90, maxDistance: 650, shadowExtent: 170,
+  });
+  viewers.case = {
+    ...caseViewer,
+    mats: {
+      base: plaMaterial(state.scheme.main),
+      lid: plaMaterial(state.scheme.secondary),
+      latch: plaMaterial(state.scheme.accent),
+      mark: plaMaterial(state.scheme.accent),
+    },
+    markHolder: new THREE.Group(),
+    markToken: 0,
+    setScheme(scheme) {
+      applySchemeToMaterial(this.mats.base, scheme.main);
+      applySchemeToMaterial(this.mats.lid, scheme.secondary);
+      applySchemeToMaterial(this.mats.latch, scheme.accent);
+      applySchemeToMaterial(this.mats.mark, scheme.accent);
+    },
+    async setMark(mark) {
+      const token = (this.markToken += 1);
+      try {
+        const built = await buildMarkMesh(mark, { size: 22, depth: 0.8, material: this.mats.mark });
+        if (token !== this.markToken) { clearGroup(built); return; }
+        clearGroup(this.markHolder);
+        this.markHolder.add(built);
+      } catch (err) { console.error(err); }
+    },
+  };
+  viewers.case.markHolder.position.set(0, 0, 69.4);
+  viewers.case.zUp.add(viewers.case.markHolder);
+
+  /* --- Desk-Edge Cable Clip --- */
+  const clipViewer = createViewer({
+    boxId: "clipBox", statusId: "clipStatus", resetId: "resetClip",
+    cameraPos: new THREE.Vector3(-42, 54, 50),
+    target: new THREE.Vector3(16.6, 15, -9),
+    minDistance: 26, maxDistance: 260, shadowExtent: 60,
+  });
+  const clipBasis = new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(0, -1, 0), /* SVG X -> -Y (STL) */
+    new THREE.Vector3(0, 0, 1),  /* SVG Y -> +Z (STL, up) */
+    new THREE.Vector3(-1, 0, 0), /* extrusion -> -X (out of the back face) */
+  );
+  viewers.clip = {
+    ...clipViewer,
+    mats: {
+      body: plaMaterial(state.scheme.main),
+      mark: plaMaterial(state.scheme.accent),
+    },
+    markHolder: new THREE.Group(),
+    markToken: 0,
+    setScheme(scheme) {
+      applySchemeToMaterial(this.mats.body, scheme.main);
+      applySchemeToMaterial(this.mats.mark, scheme.accent);
+    },
+    async setMark(mark) {
+      const token = (this.markToken += 1);
+      try {
+        const built = await buildMarkMesh(mark, { size: 10.5, depth: 0.8, material: this.mats.mark });
+        if (token !== this.markToken) { clearGroup(built); return; }
+        clearGroup(this.markHolder);
+        this.markHolder.add(built);
+      } catch (err) { console.error(err); }
+    },
+  };
+  viewers.clip.markHolder.quaternion.setFromRotationMatrix(clipBasis);
+  viewers.clip.markHolder.position.set(0.25, 9, 13.35);
+  viewers.clip.zUp.add(viewers.clip.markHolder);
+
+  try {
+    await Promise.all([
+      addStl(viewers.case, "./assets/models/case_base.stl", viewers.case.mats.base),
+      addStl(viewers.case, "./assets/models/case_lid.stl", viewers.case.mats.lid),
+      addStl(viewers.case, "./assets/models/case_latches.stl", viewers.case.mats.latch),
+    ]);
+    viewers.case.setReady();
+  } catch (err) {
+    console.error(err);
+    viewers.case.setFailed("The field case model couldn't be loaded. Please check your connection and reload.");
+  }
+  try {
+    await addStl(viewers.clip, "./assets/models/cable_clip.stl", viewers.clip.mats.body);
+    viewers.clip.setReady();
+  } catch (err) {
+    console.error(err);
+    viewers.clip.setFailed("The cable clip model couldn't be loaded. Please check your connection and reload.");
+  }
+
+  viewers.case.setMark(state.mark);
+  viewers.clip.setMark(state.mark);
+
+  function loop() {
+    requestAnimationFrame(loop);
+    viewers.case?.render();
+    viewers.clip?.render();
+  }
+  loop();
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  try {
+    const [colorsRes, marksRes] = await Promise.all([fetch("./colors.json"), fetch("./marks.json")]);
+    if (!colorsRes.ok || !marksRes.ok) throw new Error("Data files failed to load");
+    const colors = await colorsRes.json();
+    const marksData = await marksRes.json();
+    state.schemes = colors.schemes;
+    state.marks = marksData.marks;
+    if (!state.schemes?.length || !state.marks?.length) throw new Error("Empty picker data");
+  } catch (err) {
+    console.error(err);
+    els.now.textContent = "Couldn't load the marks and colour schemes. Please reload the page.";
+    return;
+  }
+
+  buildFormSelects();
+  buildStars();
+  renderMarkPicker();
+  renderSchemePicker();
+
+  const params = new URLSearchParams(location.search);
+  const initialMark = markById(params.get("mark"))?.id || state.marks[0].id;
+  const initialScheme = schemeById(params.get("scheme"))?.id || state.schemes[0].id;
+  selectCombo(initialMark, initialScheme, false);
+
+  els.form.addEventListener("submit", onSubmit);
+  els.copy.addEventListener("click", onCopy);
+
+  initViewers();
+}
+
+boot();
+

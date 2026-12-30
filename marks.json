@@ -1,0 +1,12 @@
+{
+  "marks": [
+    { "id": "ammonite", "name": "Ammonite", "file": "./assets/marks/ammonite.svg" },
+    { "id": "gripper", "name": "Gripper", "file": "./assets/marks/gripper.svg" },
+    { "id": "star-over-strata", "name": "Star over Strata", "file": "./assets/marks/star-over-strata.svg" },
+    { "id": "layered-cube", "name": "Layered Cube", "file": "./assets/marks/layered-cube.svg" },
+    { "id": "owl", "name": "Owl", "file": "./assets/marks/owl.svg" },
+    { "id": "beetle", "name": "Beetle", "file": "./assets/marks/beetle.svg" },
+    { "id": "square-spiral", "name": "Square Spiral", "file": "./assets/marks/square-spiral.svg" },
+    { "id": "scorpion", "name": "Scorpion", "file": "./assets/marks/scorpion.svg" }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "printer": "Bambu Lab H3C Combo",
+  "material_line": "Bambu Lab PLA Basic",
+  "printing_strategy": "Each case part (base, lid, latches) prints separately in its own solid color; the maker's mark prints with a single filament swap or as a drop-in accent inlay. Zero multi-color painting and minimal purge waste.",
+  "schemes": [
+    {
+      "id": "field-workshop",
+      "name": "Field Workshop",
+      "vibe": "Rugged industrial case with high-visibility latches and mark",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Dark Gray",
+        "color_name": "Dark Gray",
+        "hex": "#545454"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Black",
+        "color_name": "Black",
+        "hex": "#000000"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Orange",
+        "color_name": "Orange",
+        "hex": "#FF6A13"
+      }
+    },
+    {
+      "id": "forest-expedition",
+      "name": "Forest Expedition",
+      "vibe": "Outdoors and trail gear with warm gold hardware",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Mistletoe Green",
+        "color_name": "Mistletoe Green",
+        "hex": "#3F8E43"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Dark Gray",
+        "color_name": "Dark Gray",
+        "hex": "#545454"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Gold",
+        "color_name": "Gold",
+        "hex": "#E4BD68"
+      }
+    },
+    {
+      "id": "slate-and-brass",
+      "name": "Slate & Brass",
+      "vibe": "Calm desk and workshop palette with metallic gold accents",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Blue Grey",
+        "color_name": "Blue Grey",
+        "hex": "#5B6579"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Light Gray",
+        "color_name": "Light Gray",
+        "hex": "#D1D3D5"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Gold",
+        "color_name": "Gold",
+        "hex": "#E4BD68"
+      }
+    },
+    {
+      "id": "arctic-studio",
+      "name": "Arctic Studio",
+      "vibe": "Crisp, modern minimalist look with a cool turquoise pop",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Jade White",
+        "color_name": "Jade White",
+        "hex": "#FFFFFF"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Blue Grey",
+        "color_name": "Blue Grey",
+        "hex": "#5B6579"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Turquoise",
+        "color_name": "Turquoise",
+        "hex": "#00B1B7"
+      }
+    },
+    {
+      "id": "heritage-leather",
+      "name": "Heritage Leather",
+      "vibe": "Warm vintage-tool aesthetic with deep maroon accents",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Cocoa Brown",
+        "color_name": "Cocoa Brown",
+        "hex": "#6F5034"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Beige",
+        "color_name": "Beige",
+        "hex": "#F7E6DE"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Maroon Red",
+        "color_name": "Maroon Red",
+        "hex": "#9D2235"
+      }
+    }
+  ]
+}
