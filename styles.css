@@ -255,3 +255,13 @@ textarea { resize: vertical; }
   .canvas-box { height: 290px; min-height: 260px; }
   .swatch-bar { width: 70px; height: 28px; }
 }
+
+/* Additional storage designs and colour arrangement */
+.library-card .canvas-box { height: 360px; }
+.schemes { display: flex; align-items: center; gap: 0.75rem 1rem; flex-wrap: wrap; }
+.schemes .scheme-row { flex: 1 1 600px; }
+.color-swap { display: flex; align-items: center; gap: 0.5rem; }
+#swapStatus { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 900px) {
+  .library-card .canvas-box { height: 320px; }
+}

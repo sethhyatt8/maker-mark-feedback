@@ -1,12 +1,13 @@
 # Maker's Mark & Case 3-Color Schemes (Bambu Lab H3C Combo)
 
-All 12 schemes use standard, inexpensive **Bambu Lab PLA Basic** filaments (official Bambu Lab color names and published hex codes). Each scheme is designed to print cleanly with **no multi-color painting**:
+All 13 schemes use standard, inexpensive **Bambu Lab PLA Basic** filaments (official Bambu Lab color names and published hex codes). Each scheme is designed to print cleanly with **no multi-color painting**:
 - **Main (Body):** Case base and main cable clip body, plus the large inset panel on the case lid
 - **Secondary:** Case lid shell and the raised frame around the inset panel
 - **Accent:** Cam latches and the maker's mark (single filament swap or snap-in inlay)
 
 | Scheme | Main (Base / Clip / Lid inset panel) | Secondary (Lid shell & frame) | Accent (Latches & Mark) |
 | --- | --- | --- | --- |
+| **Gluon** | Cyan (`#0086D6`) | Bright Green (`#BECF00`) | Jade White (`#FFFFFF`) |
 | **Field Workshop** | Light Gray (`#D1D3D5`) | Black (`#000000`) | Orange (`#FF6A13`) |
 | **Forest Expedition** | Mistletoe Green (`#3F8E43`) | Black (`#000000`) | Gold (`#E4BD68`) |
 | **Slate & Brass** | Blue Grey (`#5B6579`) | Light Gray (`#D1D3D5`) | Gold (`#E4BD68`) |
@@ -21,6 +22,7 @@ All 12 schemes use standard, inexpensive **Bambu Lab PLA Basic** filaments (offi
 | **Royal Silver** | Silver (`#A6A9AA`) | Purple (`#5E43B7`) | Orange (`#FF6A13`) |
 
 ## Notes
+- **Gluon**: Default blue base and green lid with a white mark. Filaments: Bambu Lab PLA Basic — Cyan; Bambu Lab PLA Basic — Bright Green; Bambu Lab PLA Basic — Jade White.
 - **Field Workshop**: Rugged industrial case with high-visibility latches and mark. Filaments: Bambu Lab PLA Basic — Light Gray; Bambu Lab PLA Basic — Black; Bambu Lab PLA Basic — Orange.
 - **Forest Expedition**: Outdoors and trail gear with warm gold hardware. Filaments: Bambu Lab PLA Basic — Mistletoe Green; Bambu Lab PLA Basic — Black; Bambu Lab PLA Basic — Gold.
 - **Slate & Brass**: Calm desk and workshop palette with metallic gold accents. Filaments: Bambu Lab PLA Basic — Blue Grey; Bambu Lab PLA Basic — Light Gray; Bambu Lab PLA Basic — Gold.

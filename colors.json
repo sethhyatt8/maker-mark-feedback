@@ -4,6 +4,29 @@
   "printing_strategy": "Each case part (base, lid, latches) prints separately in its own solid color; the maker's mark prints with a single filament swap or as a drop-in accent inlay. Zero multi-color painting and minimal purge waste.",
   "schemes": [
     {
+      "id": "gluon",
+      "name": "Gluon",
+      "vibe": "Gluon blue, green and white.",
+      "main": {
+        "role": "Base / Clip body",
+        "filament": "Bambu Lab PLA Basic — Cyan",
+        "color_name": "Cyan",
+        "hex": "#0086D6"
+      },
+      "secondary": {
+        "role": "Lid / Secondary trim",
+        "filament": "Bambu Lab PLA Basic — Bright Green",
+        "color_name": "Bright Green",
+        "hex": "#BECF00"
+      },
+      "accent": {
+        "role": "Latches & Maker's Mark",
+        "filament": "Bambu Lab PLA Basic — Jade White",
+        "color_name": "Jade White",
+        "hex": "#FFFFFF"
+      }
+    },
+    {
       "id": "field-workshop",
       "name": "Field Workshop",
       "vibe": "Rugged industrial case with high-visibility latches and mark",

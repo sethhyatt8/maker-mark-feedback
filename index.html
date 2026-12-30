@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Preview maker's marks and colour schemes on two 3D-printed designs, then send your feedback.">
+  <meta name="description" content="Preview maker's marks and colour schemes on 3D-printed storage designs, then send your feedback.">
   <title>Maker's Mark Feedback</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="importmap">
@@ -27,6 +27,14 @@
 
     <main class="main">
       <p class="sr-only" id="nowPreviewing" role="status">Loading previews…</p>
+
+      <section class="schemes" aria-label="Colour schemes">
+        <div class="scheme-row" id="schemeGrid" role="group" aria-label="Colour scheme picker"></div>
+        <div class="color-swap">
+          <button type="button" class="btn btn-small" id="swapColors" title="Rotate the selected colours between base, lid and accent">Swap colors</button>
+          <span id="swapStatus" aria-live="polite">1 / 3</span>
+        </div>
+      </section>
 
       <div class="viewers">
         <article class="viewer-card">
@@ -57,11 +65,51 @@
             <div class="canvas-fallback" id="clipStatus" role="status">Loading 3D model…</div>
           </div>
         </article>
+        <article class="viewer-card library-card">
+          <div class="viewer-head">
+            <h2>Sliding-lid Box</h2>
+            <div class="viewer-tools">
+              <button type="button" class="btn btn-small" id="reset-sliding" disabled>Reset</button>
+            </div>
+          </div>
+          <div class="canvas-box" id="box-sliding">
+            <div class="canvas-fallback" id="status-sliding" role="status">Loading 3D model…</div>
+          </div>
+        </article>
+        <article class="viewer-card library-card">
+          <div class="viewer-head">
+            <h2>Gridfinity Bins</h2>
+            <div class="viewer-tools">
+              <button type="button" class="btn btn-small" id="reset-gridfinity" disabled>Reset</button>
+            </div>
+          </div>
+          <div class="canvas-box" id="box-gridfinity">
+            <div class="canvas-fallback" id="status-gridfinity" role="status">Loading 3D model…</div>
+          </div>
+        </article>
+        <article class="viewer-card library-card">
+          <div class="viewer-head">
+            <h2>Battery & Bit Caddy</h2>
+            <div class="viewer-tools">
+              <button type="button" class="btn btn-small" id="reset-caddy" disabled>Reset</button>
+            </div>
+          </div>
+          <div class="canvas-box" id="box-caddy">
+            <div class="canvas-fallback" id="status-caddy" role="status">Loading 3D model…</div>
+          </div>
+        </article>
+        <article class="viewer-card library-card">
+          <div class="viewer-head">
+            <h2>Stackable Crate</h2>
+            <div class="viewer-tools">
+              <button type="button" class="btn btn-small" id="reset-crate" disabled>Reset</button>
+            </div>
+          </div>
+          <div class="canvas-box" id="box-crate">
+            <div class="canvas-fallback" id="status-crate" role="status">Loading 3D model…</div>
+          </div>
+        </article>
       </div>
-
-      <section class="schemes" aria-label="Colour schemes">
-        <div class="scheme-row" id="schemeGrid" role="group" aria-label="Colour scheme picker"></div>
-      </section>
 
       <section class="feedback" aria-labelledby="feedback-title">
         <h2 id="feedback-title">Feedback</h2>

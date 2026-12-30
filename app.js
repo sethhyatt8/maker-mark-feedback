@@ -26,6 +26,7 @@ const state = {
   scheme: null,
   rating: 0,
   lid: "inset",
+  colorRotation: 0,
 };
 
 const viewers = { case: null, clip: null };
@@ -86,6 +87,39 @@ function renderSchemePicker() {
   }
 }
 
+const COLOR_ARRANGEMENTS = [
+  "original",
+  "base-to-lid, lid-to-accent, accent-to-base",
+  "base-to-accent, lid-to-base, accent-to-lid",
+];
+
+function rotatedScheme(scheme, rotation = state.colorRotation) {
+  const colors = [scheme.main, scheme.secondary, scheme.accent];
+  return {
+    ...scheme,
+    main: colors[(3 - rotation) % 3],
+    secondary: colors[(4 - rotation) % 3],
+    accent: colors[(5 - rotation) % 3],
+  };
+}
+function activeScheme() { return rotatedScheme(state.scheme); }
+
+function updateSwatches() {
+  for (const b of els.schemeGrid.querySelectorAll(".scheme-btn")) {
+    const scheme = schemeById(b.dataset.id);
+    const sc = state.scheme?.id === scheme.id ? activeScheme() : scheme;
+    const old = b.querySelector(".swatch-bar");
+    ["main", "secondary", "accent"].forEach((key, i) => {
+      old.children[i].style.background = sc[key].hex;
+    });
+  }
+  if (!state.scheme) return;
+  const sc = activeScheme();
+  const description = "Base: " + sc.main.color_name + "; lid: " + sc.secondary.color_name + "; accent: " + sc.accent.color_name;
+  document.getElementById("swapColors").title = "Swap colors. " + description;
+  document.getElementById("swapStatus").title = description;
+}
+
 /* ---------- selection ---------- */
 function selectCombo(markId, schemeId, updateUrl) {
   state.mark = markById(markId) || state.marks[0];
@@ -106,10 +140,11 @@ function selectCombo(markId, schemeId, updateUrl) {
   els.favMark.value = state.mark.id;
   els.favScheme.value = state.scheme.id;
 
-  viewers.case?.setScheme(state.scheme);
-  viewers.clip?.setScheme(state.scheme);
-  viewers.case?.setMark(state.mark);
-  viewers.clip?.setMark(state.mark);
+  updateSwatches();
+  for (const viewer of Object.values(viewers)) {
+    viewer?.setScheme(activeScheme());
+    viewer?.setMark(state.mark);
+  }
 
   if (updateUrl) {
     const params = new URLSearchParams(location.search);
@@ -176,6 +211,7 @@ function feedbackPayload() {
   return {
     favorite_mark: els.favMark.value,
     favorite_scheme: els.favScheme.value,
+    color_arrangement: COLOR_ARRANGEMENTS[state.colorRotation],
     rating: Number(state.rating),
     comment: els.comment.value.trim() || null,
     first_name: els.firstName.value.trim() || null,
@@ -239,6 +275,7 @@ async function onCopy() {
     "My maker's mark feedback:",
     `Favorite mark: ${mark ? mark.name : els.favMark.value}`,
     `Favorite colour scheme: ${scheme ? scheme.name : els.favScheme.value}`,
+    `Colour arrangement: ` + COLOR_ARRANGEMENTS[state.colorRotation],
     `Rating: ${state.rating ? `${state.rating} / 5` : "not rated"}`,
   ];
   if (els.firstName.value.trim()) lines.push(`First name: ${els.firstName.value.trim()}`);
@@ -517,7 +554,108 @@ function setLidStyle(style) {
   viewers.case?.setLid(state.lid);
 }
 
+/* ---------- Additional storage designs ---------- */
+const LIBRARY = [
+  {
+    id: "sliding",
+    parts: [["sliding_box_body", "base"], ["sliding_box_lid", "lid"]],
+    mark: { pos: [0, 3.65, 33.65], face: "top", w: 38, h: 30 },
+    center: [0, 18, 0], distance: 205,
+  },
+  {
+    id: "gridfinity",
+    parts: [["gridfinity_base", "base"], ["gridfinity_baseplate", "lid"], ["gridfinity_accent", "accent"]],
+    mark: { pos: [-42, -62.15, 24.10], face: "front", w: 32, h: 19 },
+    center: [0, 18, 0], distance: 275,
+  },
+  {
+    id: "caddy",
+    parts: [["caddy_body", "base"], ["caddy_baseplate", "lid"], ["caddy_accent", "accent"]],
+    mark: { pos: [-21, -62.15, 20.85], face: "front", w: 40, h: 21 },
+    center: [0, 16, 0], distance: 295,
+  },
+  {
+    id: "crate",
+    parts: [["crate_body", "base"], ["crate_rim", "lid"]],
+    mark: { pos: [89.4, 0, 26.7], face: "right", w: 34, h: 26 },
+    center: [0, 34, 0], distance: 300, direction: [1.3, 0.85, 0.6],
+  },
+];
+
+async function initLibraryViewers() {
+  await Promise.all(LIBRARY.map(async (item) => {
+    const id = item.id;
+    try {
+      const target = new THREE.Vector3(...item.center);
+      const direction = new THREE.Vector3(...(item.direction || [0.78, 0.85, 1])).normalize();
+      const base = createViewer({
+        boxId: "box-" + id, statusId: "status-" + id, resetId: "reset-" + id,
+        cameraPos: target.clone().addScaledVector(direction, item.distance),
+        target, minDistance: 90, maxDistance: 1000, shadowExtent: 190,
+      });
+      const scheme = activeScheme();
+      const holder = new THREE.Group();
+      const axes = {
+        top: [[1,0,0],[0,1,0],[0,0,1]],
+        front: [[1,0,0],[0,0,1],[0,-1,0]],
+        right: [[0,1,0],[0,0,1],[1,0,0]],
+      }[item.mark.face];
+      holder.quaternion.setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(...axes.map((a) => new THREE.Vector3(...a)))
+      );
+      holder.position.set(...item.mark.pos);
+      base.zUp.add(holder);
+      const v = {
+        ...base,
+        markHolder: holder,
+        markToken: 0,
+        mats: {
+          base: plaMaterial(scheme.main),
+          lid: plaMaterial(scheme.secondary),
+          accent: plaMaterial(scheme.accent),
+          mark: plaMaterial(scheme.accent),
+        },
+        setScheme(sc) {
+          applySchemeToMaterial(this.mats.base, sc.main);
+          applySchemeToMaterial(this.mats.lid, sc.secondary);
+          applySchemeToMaterial(this.mats.accent, sc.accent);
+          applySchemeToMaterial(this.mats.mark, sc.accent);
+        },
+        async setMark(mark) {
+          const token = ++this.markToken;
+          try {
+            const shapes = await loadMarkShapes(mark);
+            const bounds = new THREE.Box3();
+            for (const shape of shapes) {
+              for (const pt of shape.getPoints()) bounds.expandByPoint(new THREE.Vector3(pt.x, pt.y, 0));
+            }
+            const dim = bounds.getSize(new THREE.Vector3());
+            const longest = Math.max(dim.x, dim.y);
+            const scale = Math.min(item.mark.w / dim.x, item.mark.h / dim.y);
+            const built = await buildMarkMesh(mark, { size: longest * scale, depth: 0.7, material: this.mats.mark });
+            if (token !== this.markToken) { clearGroup(built); return; }
+            clearGroup(this.markHolder);
+            this.markHolder.add(built);
+          } catch (err) { console.error(err); }
+        },
+      };
+      viewers[id] = v;
+      await Promise.all([
+        v.setMark(state.mark),
+        ...item.parts.map(([file, role]) => addStl(v, "./assets/models/" + file + ".stl", v.mats[role])),
+      ]);
+      v.setReady();
+    } catch (err) {
+      console.error(err);
+      const status = document.getElementById("status-" + id);
+      status.hidden = false;
+      status.textContent = "This model couldn't be loaded. Please check your connection and reload.";
+    }
+  }));
+}
+
 async function initViewersInner() {
+  initLibraryViewers();
   /* --- Parametric Field Case --- */
   const caseViewer = createViewer({
     boxId: "caseBox", statusId: "caseStatus", resetId: "resetCase",
@@ -637,13 +775,18 @@ async function initViewersInner() {
     viewers.clip.setFailed("The cable clip model couldn't be loaded. Please check your connection and reload.");
   }
 
+  viewers.case.setScheme(activeScheme());
+  viewers.clip.setScheme(activeScheme());
   viewers.case.setMark(state.mark);
   viewers.clip.setMark(state.mark);
 
   function loop() {
     requestAnimationFrame(loop);
-    viewers.case?.render();
-    viewers.clip?.render();
+    for (const viewer of Object.values(viewers)) {
+      if (!viewer) continue;
+      const rect = viewer.box.getBoundingClientRect();
+      if (rect.bottom >= 0 && rect.top <= window.innerHeight) viewer.render();
+    }
   }
   loop();
 }
@@ -670,8 +813,8 @@ async function boot() {
   renderSchemePicker();
 
   const params = new URLSearchParams(location.search);
-  const initialMark = markById(params.get("mark"))?.id || state.marks[0].id;
-  const initialScheme = schemeById(params.get("scheme"))?.id || state.schemes[0].id;
+  const initialMark = markById(params.get("mark"))?.id || markById("gluon")?.id || state.marks[0].id;
+  const initialScheme = schemeById(params.get("scheme"))?.id || schemeById("gluon")?.id || state.schemes[0].id;
   selectCombo(initialMark, initialScheme, false);
 
   for (const b of els.lidButtons) {
@@ -679,6 +822,12 @@ async function boot() {
   }
 
   els.form.addEventListener("submit", onSubmit);
+  document.getElementById("swapColors").addEventListener("click", () => {
+    state.colorRotation = (state.colorRotation + 1) % 3;
+    updateSwatches();
+    for (const viewer of Object.values(viewers)) viewer?.setScheme(activeScheme());
+    document.getElementById("swapStatus").textContent = (state.colorRotation + 1) + " / 3";
+  });
   els.copy.addEventListener("click", onCopy);
 
   initViewers();
