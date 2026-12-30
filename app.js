@@ -794,7 +794,7 @@ async function initViewersInner() {
 /* ---------- boot ---------- */
 async function boot() {
   try {
-    const [colorsRes, marksRes] = await Promise.all([fetch("./colors.json"), fetch("./marks.json")]);
+    const [colorsRes, marksRes] = await Promise.all([fetch("./colors.json?v=gluon-v2"), fetch("./marks.json?v=gluon-v2")]);
     if (!colorsRes.ok || !marksRes.ok) throw new Error("Data files failed to load");
     const colors = await colorsRes.json();
     const marksData = await marksRes.json();

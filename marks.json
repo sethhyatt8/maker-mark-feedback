@@ -1,6 +1,6 @@
 {
   "marks": [
-    {"id": "gluon", "name": "Gluon", "file": "./assets/marks/gluon.svg"},
+    {"id": "gluon", "name": "Gluon", "file": "./assets/marks/gluon-v2.svg"},
     {"id": "ammonite", "name": "Ammonite", "file": "./assets/marks/ammonite.svg"},
     {"id": "gripper", "name": "Gripper", "file": "./assets/marks/gripper.svg"},
     {"id": "star-over-strata", "name": "Star over Strata", "file": "./assets/marks/star-over-strata.svg"},
