@@ -580,6 +580,12 @@ const LIBRARY = [
     mark: { pos: [89.4, 0, 26.7], face: "right", w: 34, h: 26 },
     center: [0, 34, 0], distance: 300, direction: [1.3, 0.85, 0.6],
   },
+  {
+    id: "drawers",
+    parts: [["drawers_base", "base"], ["drawers_lid", "lid"], ["drawers_accent", "accent"]],
+    mark: { pos: [69.9, 1.9, 61.45], face: "right", w: 34, h: 34 },
+    center: [2, 62, 25], distance: 355, direction: [1.05, 0.9, 1.0],
+  },
 ];
 
 async function initLibraryViewers() {
@@ -593,6 +599,11 @@ async function initLibraryViewers() {
         cameraPos: target.clone().addScaledVector(direction, item.distance),
         target, minDistance: 90, maxDistance: 1000, shadowExtent: 190,
       });
+      if (id === "drawers") {
+        for (const child of base.scene.children) {
+          if (child.isMesh && child.geometry.type === "PlaneGeometry") child.scale.set(3, 3, 1);
+        }
+      }
       const scheme = activeScheme();
       const holder = new THREE.Group();
       const axes = {
