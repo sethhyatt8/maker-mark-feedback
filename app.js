@@ -559,25 +559,25 @@ const LIBRARY = [
   {
     id: "sliding",
     parts: [["sliding_box_body", "base"], ["sliding_box_lid", "lid"]],
-    mark: { pos: [0, 3.65, 33.65], face: "top", w: 38, h: 30 },
+    mark: { pos: [0, 3.65, 33.65], face: "top", w: 38, h: 30, gluon: { w: 40.8, h: 32.8 } },
     center: [0, 18, 0], distance: 205,
   },
   {
     id: "gridfinity",
     parts: [["gridfinity_base", "base"], ["gridfinity_baseplate", "lid"], ["gridfinity_accent", "accent"]],
-    mark: { pos: [-42, -62.15, 24.10], face: "front", w: 32, h: 19 },
+    mark: { pos: [-42, -62.15, 24.10], face: "front", w: 32, h: 19, gluon: { w: 34.8, h: 20.8 } },
     center: [0, 18, 0], distance: 275,
   },
   {
     id: "caddy",
     parts: [["caddy_body", "base"], ["caddy_baseplate", "lid"], ["caddy_accent", "accent"]],
-    mark: { pos: [-21, -62.15, 20.85], face: "front", w: 40, h: 21 },
+    mark: { pos: [-21, -62.15, 20.85], face: "front", w: 40, h: 21, gluon: { w: 42.8, h: 22.8 } },
     center: [0, 16, 0], distance: 295,
   },
   {
     id: "crate",
     parts: [["crate_body", "base"], ["crate_rim", "lid"]],
-    mark: { pos: [89.4, 0, 26.7], face: "right", w: 34, h: 26 },
+    mark: { pos: [89.4, 0, 26.7], face: "right", w: 34, h: 26, gluon: { w: 36.8, h: 28.8 } },
     center: [0, 34, 0], distance: 300, direction: [1.3, 0.85, 0.6],
   },
 ];
@@ -631,7 +631,8 @@ async function initLibraryViewers() {
             }
             const dim = bounds.getSize(new THREE.Vector3());
             const longest = Math.max(dim.x, dim.y);
-            const scale = Math.min(item.mark.w / dim.x, item.mark.h / dim.y);
+            const fit = mark.id === "gluon" ? item.mark.gluon : item.mark;
+            const scale = Math.min(fit.w / dim.x, fit.h / dim.y);
             const built = await buildMarkMesh(mark, { size: longest * scale, depth: 0.7, material: this.mats.mark });
             if (token !== this.markToken) { clearGroup(built); return; }
             clearGroup(this.markHolder);
@@ -677,6 +678,14 @@ async function initViewersInner() {
     panelMeshes: {},
     lidWanted: "inset",
     edgeLines: [],
+    fitGluonCaseMark() {
+      const hex = this.lidWanted === "hex" && this.panelMeshes.hex;
+      for (const group of this.markHolder.children) {
+        if (!group.userData.gluonSize) continue;
+        const scale = hex ? 55 / 120 : 1;
+        group.scale.set(scale, scale, 1);
+      }
+    },
     setScheme(scheme) {
       applySchemeToMaterial(this.mats.base, scheme.main);
       applySchemeToMaterial(this.mats.lid, scheme.secondary);
@@ -686,6 +695,7 @@ async function initViewersInner() {
     },
     setLid(style) {
       this.lidWanted = style;
+      this.fitGluonCaseMark();
       for (const [key, mesh] of Object.entries(this.panelMeshes)) mesh.visible = key === style;
       // If the hex panel hasn't loaded yet, keep the plain panel visible.
       if (style === "hex" && !this.panelMeshes.hex && this.panelMeshes.inset) this.panelMeshes.inset.visible = true;
@@ -695,10 +705,12 @@ async function initViewersInner() {
     async setMark(mark) {
       const token = (this.markToken += 1);
       try {
-        const built = await buildMarkMesh(mark, { size: CASE_MARK_SIZE, depth: 0.6, material: this.mats.mark });
+        const built = await buildMarkMesh(mark, { size: mark.id === "gluon" ? 120 : CASE_MARK_SIZE, depth: 0.6, material: this.mats.mark });
         if (token !== this.markToken) { clearGroup(built); return; }
         clearGroup(this.markHolder);
         this.markHolder.add(built);
+          built.userData.gluonSize = mark.id === "gluon";
+          this.fitGluonCaseMark();
       } catch (err) { console.error(err); }
     },
   };
@@ -732,7 +744,7 @@ async function initViewersInner() {
     async setMark(mark) {
       const token = (this.markToken += 1);
       try {
-        const built = await buildMarkMesh(mark, { size: 10.5, depth: 0.8, material: this.mats.mark });
+        const built = await buildMarkMesh(mark, { size: mark.id === "gluon" ? 16.6 : 10.5, depth: 0.8, material: this.mats.mark });
         if (token !== this.markToken) { clearGroup(built); return; }
         clearGroup(this.markHolder);
         this.markHolder.add(built);
