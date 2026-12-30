@@ -12,6 +12,7 @@
     {"id": "fossil-fern", "name": "Fossil Fern", "file": "./assets/marks/fossil-fern.svg"},
     {"id": "cuttlefish", "name": "Cuttlefish", "file": "./assets/marks/cuttlefish.svg"},
     {"id": "meteorite", "name": "Meteorite", "file": "./assets/marks/meteorite.svg"},
+    {"id": "meteorite-s", "name": "Meteorite S", "file": "./assets/marks/meteorite-s.svg"},
     {"id": "lantern", "name": "Lantern", "file": "./assets/marks/lantern.svg"}
   ]
 }
