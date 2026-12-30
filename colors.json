@@ -9,9 +9,9 @@
       "vibe": "Rugged industrial case with high-visibility latches and mark",
       "main": {
         "role": "Base / Clip body",
-        "filament": "Bambu Lab PLA Basic — Dark Gray",
-        "color_name": "Dark Gray",
-        "hex": "#545454"
+        "filament": "Bambu Lab PLA Basic — Light Gray",
+        "color_name": "Light Gray",
+        "hex": "#D1D3D5"
       },
       "secondary": {
         "role": "Lid / Secondary trim",
@@ -38,9 +38,9 @@
       },
       "secondary": {
         "role": "Lid / Secondary trim",
-        "filament": "Bambu Lab PLA Basic — Dark Gray",
-        "color_name": "Dark Gray",
-        "hex": "#545454"
+        "filament": "Bambu Lab PLA Basic — Black",
+        "color_name": "Black",
+        "hex": "#000000"
       },
       "accent": {
         "role": "Latches & Maker's Mark",
@@ -113,9 +113,9 @@
       },
       "accent": {
         "role": "Latches & Maker's Mark",
-        "filament": "Bambu Lab PLA Basic — Maroon Red",
-        "color_name": "Maroon Red",
-        "hex": "#9D2235"
+        "filament": "Bambu Lab PLA Basic — Orange",
+        "color_name": "Orange",
+        "hex": "#FF6A13"
       }
     },
     {
@@ -147,9 +147,9 @@
       "vibe": "Charcoal and black with warm red hardware",
       "main": {
         "role": "Base / Clip body",
-        "filament": "Bambu Lab PLA Basic — Dark Gray",
-        "color_name": "Dark Gray",
-        "hex": "#545454"
+        "filament": "Bambu Lab PLA Basic — Light Gray",
+        "color_name": "Light Gray",
+        "hex": "#D1D3D5"
       },
       "secondary": {
         "role": "Lid / Secondary trim",
@@ -228,9 +228,9 @@
       },
       "accent": {
         "role": "Latches & Maker's Mark",
-        "filament": "Bambu Lab PLA Basic — Sunflower Yellow",
-        "color_name": "Sunflower Yellow",
-        "hex": "#FEC600"
+        "filament": "Bambu Lab PLA Basic — Orange",
+        "color_name": "Orange",
+        "hex": "#FF6A13"
       }
     },
     {
@@ -274,9 +274,9 @@
       },
       "accent": {
         "role": "Latches & Maker's Mark",
-        "filament": "Bambu Lab PLA Basic — Gold",
-        "color_name": "Gold",
-        "hex": "#E4BD68"
+        "filament": "Bambu Lab PLA Basic — Orange",
+        "color_name": "Orange",
+        "hex": "#FF6A13"
       }
     }
   ]

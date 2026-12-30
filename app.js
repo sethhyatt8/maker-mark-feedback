@@ -374,7 +374,7 @@ function createViewer({ boxId, statusId, resetId, cameraPos, target, minDistance
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.92;
   box.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -390,8 +390,8 @@ function createViewer({ boxId, statusId, resetId, cameraPos, target, minDistance
   controls.maxPolarAngle = Math.PI * 0.58;
   controls.update();
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8b948c, 0.95));
-  const key = new THREE.DirectionalLight(0xffffff, 2.0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8b948c, 0.7));
+  const key = new THREE.DirectionalLight(0xffffff, 1.45);
   key.position.set(cameraPos.x * 0.55, Math.abs(cameraPos.y) * 1.25 + 80, cameraPos.z * 0.55);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -402,7 +402,7 @@ function createViewer({ boxId, statusId, resetId, cameraPos, target, minDistance
   key.shadow.camera.far = 1200;
   key.shadow.bias = -0.0004;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xfff1de, 0.9);
+  const rim = new THREE.DirectionalLight(0xfff1de, 0.55);
   rim.position.set(-cameraPos.x * 0.7, 70, -cameraPos.z * 0.7);
   scene.add(rim);
 
@@ -452,6 +452,16 @@ function createViewer({ boxId, statusId, resetId, cameraPos, target, minDistance
   };
 }
 
+/* Subtle edge lines so the shallow 0.4 mm step between frame and panel reads in the viewer. */
+function addEdgeLines(viewer, mesh, panelKey) {
+  if (!mesh) return;
+  const edges = new THREE.EdgesGeometry(mesh.geometry, 25);
+  const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38 }));
+  lines.userData.panel = panelKey;
+  mesh.add(lines);
+  viewer.edgeLines.push(lines);
+}
+
 async function addStl(viewer, url, material) {
   const loader = new STLLoader();
   const geometry = await loader.loadAsync(url);
@@ -489,14 +499,17 @@ async function initViewers() {
 }
 
 /*
- * Lid inset: the lid's mark recess (28 x 28 mm, floor z = 69.4, rim z = 70.0)
- * gets a panel in the base colour (case_inset.stl, top z = 69.78). The mark
- * sits on that panel, centred, in the accent colour.
- * "Hex" swaps in the hex-grid lid (case_lid_hex.stl), which keeps the same
- * smooth centre recess, so the inset panel and mark stay readable.
+ * Lid inset: the lid (case_lid_inset.stl) has a large shallow recess that
+ * leaves a raised frame about 10 mm wide in the lid colour. A separate
+ * drop-in panel in the base colour sits in the recess, its top 0.4 mm below
+ * the frame. "Hex" swaps the panel for the hex-textured panel, which keeps a
+ * smooth centre for the mark. The mark sits centred on the panel in the
+ * accent colour, about 40% of the panel's shorter side.
  */
-const LID_FILES = { inset: "./assets/models/case_lid.stl", hex: "./assets/models/case_lid_hex.stl" };
-const INSET_TOP = 69.78;
+const LID_FILE = "./assets/models/case_lid_inset.stl";
+const PANEL_FILES = { inset: "./assets/models/case_panel.stl", hex: "./assets/models/case_panel_hex.stl" };
+const PANEL_TOP = 69.6;
+const CASE_MARK_SIZE = 38.5;
 
 function setLidStyle(style) {
   state.lid = style === "hex" ? "hex" : "inset";
@@ -523,8 +536,9 @@ async function initViewersInner() {
     },
     markHolder: new THREE.Group(),
     markToken: 0,
-    lidMeshes: {},
+    panelMeshes: {},
     lidWanted: "inset",
+    edgeLines: [],
     setScheme(scheme) {
       applySchemeToMaterial(this.mats.base, scheme.main);
       applySchemeToMaterial(this.mats.lid, scheme.secondary);
@@ -534,21 +548,23 @@ async function initViewersInner() {
     },
     setLid(style) {
       this.lidWanted = style;
-      for (const [key, mesh] of Object.entries(this.lidMeshes)) mesh.visible = key === style;
-      // If the hex lid hasn't loaded yet, keep the plain lid visible.
-      if (style === "hex" && !this.lidMeshes.hex && this.lidMeshes.inset) this.lidMeshes.inset.visible = true;
+      for (const [key, mesh] of Object.entries(this.panelMeshes)) mesh.visible = key === style;
+      // If the hex panel hasn't loaded yet, keep the plain panel visible.
+      if (style === "hex" && !this.panelMeshes.hex && this.panelMeshes.inset) this.panelMeshes.inset.visible = true;
+      for (const line of this.edgeLines) line.visible = !line.userData.panel || line.userData.panel === style
+        || (style === "hex" && !this.panelMeshes.hex && line.userData.panel === "inset");
     },
     async setMark(mark) {
       const token = (this.markToken += 1);
       try {
-        const built = await buildMarkMesh(mark, { size: 22, depth: 0.8, material: this.mats.mark });
+        const built = await buildMarkMesh(mark, { size: CASE_MARK_SIZE, depth: 0.6, material: this.mats.mark });
         if (token !== this.markToken) { clearGroup(built); return; }
         clearGroup(this.markHolder);
         this.markHolder.add(built);
       } catch (err) { console.error(err); }
     },
   };
-  viewers.case.markHolder.position.set(0, 0, INSET_TOP);
+  viewers.case.markHolder.position.set(0, 0, PANEL_TOP);
   viewers.case.zUp.add(viewers.case.markHolder);
 
   /* --- Desk-Edge Cable Clip --- */
@@ -590,21 +606,24 @@ async function initViewersInner() {
   viewers.clip.zUp.add(viewers.clip.markHolder);
 
   try {
-    const [, lidMesh] = await Promise.all([
+    const [, lidMesh, panelMesh] = await Promise.all([
       addStl(viewers.case, "./assets/models/case_base.stl", viewers.case.mats.base),
-      addStl(viewers.case, LID_FILES.inset, viewers.case.mats.lid),
-      addStl(viewers.case, "./assets/models/case_inset.stl", viewers.case.mats.inset),
+      addStl(viewers.case, LID_FILE, viewers.case.mats.lid),
+      addStl(viewers.case, PANEL_FILES.inset, viewers.case.mats.inset),
       addStl(viewers.case, "./assets/models/case_latches.stl", viewers.case.mats.latch),
     ]);
-    viewers.case.lidMeshes.inset = lidMesh;
+    viewers.case.panelMeshes.inset = panelMesh;
+    addEdgeLines(viewers.case, lidMesh, null);
+    addEdgeLines(viewers.case, panelMesh, "inset");
     viewers.case.setLid(state.lid);
-    // Hex lid loads in the background; the toggle switches to it once ready.
-    addStl(viewers.case, LID_FILES.hex, viewers.case.mats.lid)
+    // Hex panel loads in the background; the toggle switches to it once ready.
+    addStl(viewers.case, PANEL_FILES.hex, viewers.case.mats.inset)
       .then((mesh) => {
-        viewers.case.lidMeshes.hex = mesh;
+        viewers.case.panelMeshes.hex = mesh;
+        addEdgeLines(viewers.case, mesh, "hex");
         viewers.case.setLid(viewers.case.lidWanted);
       })
-      .catch((err) => console.error("Hex lid failed to load", err));
+      .catch((err) => console.error("Hex panel failed to load", err));
     viewers.case.setReady();
   } catch (err) {
     console.error(err);
