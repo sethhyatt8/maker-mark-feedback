@@ -813,8 +813,8 @@ async function boot() {
   renderSchemePicker();
 
   const params = new URLSearchParams(location.search);
-  const initialMark = markById(params.get("mark"))?.id || markById("gluon")?.id || state.marks[0].id;
-  const initialScheme = schemeById(params.get("scheme"))?.id || schemeById("gluon")?.id || state.schemes[0].id;
+  const initialMark = markById(params.get("mark"))?.id || markById("meteorite-s2")?.id || state.marks[0].id;
+  const initialScheme = schemeById(params.get("scheme"))?.id || schemeById("heritage-leather")?.id || state.schemes[0].id;
   selectCombo(initialMark, initialScheme, false);
 
   for (const b of els.lidButtons) {
