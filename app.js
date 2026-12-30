@@ -598,6 +598,12 @@ const LIBRARY = [
     mark: { pos: [139.4, 0, 304], face: "right", w: 36, h: 20 },
     center: [0, 170, 0], distance: 780, direction: [0.9, 0.55, 1.15],
   },
+  {
+    id: "shelf",
+    parts: [["shelf_base", "base"], ["shelf_lid", "lid"], ["shelf_accent", "accent"]],
+    mark: { pos: [-91.7, -120, 10], face: "front", w: 34, h: 9 },
+    center: [0, 150, 0], distance: 760, direction: [0.72, 0.42, 1.15],
+  },
 ];
 
 async function initLibraryViewers() {
@@ -611,7 +617,7 @@ async function initLibraryViewers() {
         cameraPos: target.clone().addScaledVector(direction, item.distance),
         target, minDistance: 90, maxDistance: 1000, shadowExtent: 190,
       });
-      if (id === "drawers" || id === "stand" || id === "stool") {
+      if (id === "drawers" || id === "stand" || id === "stool" || id === "shelf") {
         for (const child of base.scene.children) {
           if (child.isMesh && child.geometry.type === "PlaneGeometry") child.scale.set(3, 3, 1);
         }
